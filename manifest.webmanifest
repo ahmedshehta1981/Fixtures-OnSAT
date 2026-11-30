@@ -5,7 +5,7 @@
   "description":"Personal local-first fixtures and satellite channel guide",
   "lang":"ar",
   "dir":"rtl",
-  "start_url":"./",
+  "start_url":"./?app=v0.6-cache-reset",
   "scope":"./",
   "display":"standalone",
   "background_color":"#0b1220",
