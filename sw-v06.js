@@ -15,8 +15,12 @@ self.addEventListener('fetch',event=>{
  const request=event.request,url=new URL(request.url);
  if(url.origin!==location.origin||request.method!=='GET')return;
  const path=url.pathname;
- const appShell=request.mode==='navigate'||/\\/(index\\.html|app-v06\\.js|manifest\\.webmanifest|catalog-fallback\\.json)$/.test(path);
- if(appShell){
+ const isAppShell=request.mode==='navigate'||
+  path.endsWith('/index.html')||
+  path.endsWith('/app-v06.js')||
+  path.endsWith('/manifest.webmanifest')||
+  path.endsWith('/catalog-fallback.json');
+ if(isAppShell){
   event.respondWith(fetch(request,{cache:'no-store'}).then(response=>{
    if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(request,copy));}
    return response;
