@@ -12,6 +12,6 @@ jobs:
         with:
           node-version: 22
       - name: Check JavaScript syntax
-        run: node --check app.js
+        run: node --check app.js\n      - name: Check current deployed app syntax\n        run: node --check app-v06.js
       - name: Validate fallback catalog JSON
         run: python -m json.tool catalog-fallback.json > /dev/null
