@@ -6,12 +6,17 @@ A personal, local-first PWA for the public Fixtures OnSAT Blogger site.
 
 - Arabic RTL interface for today's matches and satellite channel listings.
 - Reads Blogger Pages and Posts feeds using JSONP (no custom API server or cross-origin `fetch` to Blogger HTML pages).
+- Includes fallback channel snapshots for Eutelsat 9°E (14 channels), Eutelsat 16°E (85), Badr 26°E (57), and Hispasat 30°W (32). These copies may be older; live Blogger pages take precedence.
 - Parses the three daily match pages and eight satellite pages.
 - Displays channel information as `Channel: Satellite (Frequency Polarization SymbolRate)`.
 - Per-device preferences stored in IndexedDB (localStorage fallback): favorite teams, favorite satellites, hidden satellite/channel pairs, and favorites-only filtering.
 - Bulk favorite-team entry, one team per line.
 - Export/import settings as JSON for manual transfer between devices.
 - Caches the app shell and last successfully loaded data locally.
+
+## Diagnostics
+
+Open **About → Test data source** to inspect which Blogger pages matched, the number of parsed fixtures, matched match-detail posts, channel totals, and whether each satellite used live data or the bundled fallback.
 
 ## No backend
 
