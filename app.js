@@ -1,5 +1,5 @@
 'use strict';
-const APP_VERSION='v0.3-debug';
+const APP_VERSION='v0.4-proxy';
 const HOME='https://fixturessat.blogspot.com';
 const DAILY=['/p/match1.html','/p/match2.html','/p/match3.html'];
 const SATELLITES=[['Hotbird 13°E','/p/hotbird13e.html'],['BulgariaSat 1.9°E','/p/bulgariasat1e.html'],['Eutelsat 9°E','/p/eutelsat9e.html'],['Eutelsat 16°E','/p/eutelsat16e.html'],['Badr 26°E','/p/badr26e.html'],['Amos 4°W','/p/amos.html'],['Nilesat 7°W','/p/nilesat.html'],['Hispasat 30°W','/p/hispasat.html']];
@@ -14,6 +14,25 @@ function cairoDate(d=new Date()){const a=new Intl.DateTimeFormat('en-CA',{timeZo
 function cairoTime(s){if(!s)return '';const d=new Date(s);return Number.isNaN(+d)?'':new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Cairo',hour:'numeric',minute:'2-digit',hour12:true}).format(d)}
 function jsonp(url,timeout=20000){return new Promise((resolve,reject)=>{const cb='__onsat_'+Date.now()+'_'+Math.random().toString(36).slice(2),script=document.createElement('script');let done=false;const timer=setTimeout(()=>finish(new Error('انتهت مهلة الاتصال بمصدر البيانات')),timeout);function finish(err,data){if(done)return;done=true;clearTimeout(timer);delete window[cb];script.remove();err?reject(err):resolve(data)}window[cb]=d=>finish(null,d);script.onerror=()=>finish(new Error('تعذر تحميل موجز Blogger'));script.src=url+(url.includes('?')?'&':'?')+'alt=json-in-script&callback='+cb;document.head.appendChild(script)})}
 const feed=kind=>jsonp(`${HOME}/feeds/${kind}/default?max-results=250`),entries=x=>{const v=x?.feed?.entry??x?.entry??[];return Array.isArray(v)?v:(v?[v]:[])},content=e=>e?.content?.$t||e?.content||e?.summary?.$t||e?.summary||'',alt=e=>(entryLinks(e).find(x=>String(x.rel||'').toLowerCase()==='alternate')?.href||entryLinks(e).find(x=>x.href)?.href||e?.url||'');
+async function proxyHtml(url,timeout=30000){
+ const proxy='https://api.allorigins.win/get?url='+encodeURIComponent(url);
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeout);
+ try{
+  const response=await fetch(proxy,{signal:controller.signal,cache:'no-store'});
+  if(!response.ok)throw new Error('AllOrigins HTTP '+response.status);
+  const payload=await response.json();
+  const upstream=Number(payload?.status?.http_code||200);
+  if(upstream>=400)throw new Error('Blogger HTTP '+upstream+' for '+url);
+  if(typeof payload?.contents!=='string'||!payload.contents.trim())throw new Error('AllOrigins returned empty HTML for '+url);
+  return {html:payload.contents,proxy:'AllOrigins',httpCode:upstream,url};
+ }finally{clearTimeout(timer)}
+}
+async function mapLimit(items,limit,worker){
+ const out=new Array(items.length);let next=0;
+ const runners=Array.from({length:Math.min(limit,items.length)},async()=>{while(true){const i=next++;if(i>=items.length)return;try{out[i]=await worker(items[i],i)}catch(e){out[i]={error:e?.message||String(e)}}}});
+ await Promise.all(runners);return out;
+}
+
 function pathOf(u){try{return decodeURIComponent(new URL(u,HOME).pathname).toLowerCase().replace(/\/+$/,'')}catch{return ''}}
 function normalizePath(p){try{return decodeURIComponent(new URL(p,HOME).pathname).toLowerCase().replace(/\/+$/,'')}catch{return String(p||'').toLowerCase().replace(/\/+$/,'')}}
 function entryTitle(e){return clean(e?.title?.$t||e?.title||'')}
@@ -31,8 +50,73 @@ function renderSettings(){const f=$('#favoritesList');f.innerHTML=prefs.favorite
 function renderHidden(){const q=clean($('#hiddenSearch').value).toLowerCase(),items=prefs.satellites.flatMap(s=>cache.catalog[s]||[]).filter(x=>(x.name+' '+x.satellite+' '+x.transponder).toLowerCase().includes(q));$('#hiddenCount').textContent=items.filter(x=>hidden(x.satellite,x.name)).length+' مخفية';if(!prefs.satellites.length){$('#hiddenList').innerHTML='<div class="empty">اختر قمرًا مفضلًا أولًا.</div>';return}if(!items.length){$('#hiddenList').innerHTML='<div class="empty">لم يتم تحميل قنوات الأقمار المختارة.</div>';return}$('#hiddenList').innerHTML=items.map(x=>`<div class="card row"><div class="grow"><b>${esc(x.name)}</b><div class="meta">${esc(x.satellite)} (${esc(x.transponder)})</div></div><button class="btn small ${hidden(x.satellite,x.name)?'primary':'ghost'}" data-hide="${esc(x.satellite)}|${esc(x.name)}">${hidden(x.satellite,x.name)?'إظهار':'إخفاء'}</button></div>`).join('');$$('#hiddenList [data-hide]').forEach(b=>b.onclick=()=>toggleHidden(...b.dataset.hide.split('|')))}
 async function savePrefs(){await setKV('prefs',prefs)}async function toggleHidden(s,c){const k=key(s,c);prefs.hiddenPairs=prefs.hiddenPairs.includes(k)?prefs.hiddenPairs.filter(x=>x!==k):[...prefs.hiddenPairs,k];await savePrefs();renderCatalog();renderHidden();renderMatches()}
 async function addFavorites(){const lines=$('#favoritesInput').value.split(/\r?\n/).map(clean).filter(Boolean),added=[];for(const t of lines)if(!prefs.favorites.some(x=>x.toLowerCase()===t.toLowerCase())){prefs.favorites.push(t);added.push(t)}await savePrefs();$('#favoritesInput').value='';renderSettings();renderMatches();alert(added.length?`تمت إضافة ${added.length} فريق: ${added.join('، ')}`:'لم تتم إضافة فرق جديدة؛ الأسماء موجودة بالفعل أو الحقل فارغ.')}
-async function loadCatalog(pages){let fallback={};try{const r=await fetch('./catalog-fallback.json',{cache:'no-store'});if(r.ok)fallback=await r.json()}catch{}cache.catalogSource=cache.catalogSource||{};const report=[];for(const [sat,path] of SATELLITES){const e=byPath(pages,path),html=e?content(e):'';let items=html?parseCatalog(html,sat):[],source='live';if(!items.length){items=(fallback[sat]||[]).map(([name,transponder])=>({name,satellite:sat,transponder}));source=items.length?'bundled fallback':'missing'}if(!items.length&&Array.isArray(cache.catalog[sat])&&cache.catalog[sat].length){items=cache.catalog[sat];source='previously cached'}if(items.length){cache.catalog[sat]=items;cache.catalogSource[sat]=source;report.push({satellite:sat,count:items.length,ok:true,source,pageFound:!!e,path:normalizePath(alt(e))})}else{cache.catalogSource[sat]='missing';report.push({satellite:sat,count:0,ok:false,source,pageFound:!!e,path:normalizePath(alt(e))})}}if(!prefs.defaultsApplied&&cache.catalog['Badr 26°E']?.length){for(const x of cache.catalog['Badr 26°E'])if(/bein/i.test(x.name)){const k=key(x.satellite,x.name);if(!prefs.hiddenPairs.includes(k))prefs.hiddenPairs.push(k)}prefs.defaultsApplied=true;await savePrefs()}return report}
-async function refreshAll(){if(busy)return;busy=true;const btn=$('#refreshBtn');btn.disabled=true;btn.textContent='جارٍ التحديث…';$('#connectionStatus').innerHTML='متصل<b>جارٍ التحديث…</b>';try{const [pf,of]=await Promise.all([feed('pages'),feed('posts')]),pages=entries(pf),posts=entries(of);if(!pages.length)throw Error('موجز صفحات Blogger لم يُرجع صفحات.');let allFixtures=[],dailyReport=[];for(const p of DAILY){const e=byPath(pages,p);if(!e){dailyReport.push({path:p,found:false,rows:0});continue}const parsed=parseDaily(content(e),alt(e)||HOME+p,p.split('/').pop());allFixtures.push(...parsed);dailyReport.push({path:p,found:true,title:entryTitle(e),rows:parsed.length})}const today=cairoDate(),todays=allFixtures.filter(f=>f.matchDate===today);let linkedPosts=0;for(const f of todays){const post=posts.find(e=>normalizePath(alt(e))===normalizePath(f.url));if(post){linkedPosts++;f.channels=parseChannels(content(post));const d=new DOMParser().parseFromString(content(post),'text/html');f.aliases=[d.querySelector('h1')?.textContent,d.querySelector('.post-title')?.textContent,d.title].map(x=>clean(x).replace(/\s*[|–-]\s*Fixtures\s*OnSAT.*$/i,'')).filter(Boolean)}}cache.fixtures=todays;const rep=await loadCatalog(pages);cache.lastUpdated=new Date().toISOString();await setKV('cache',cache);await setKV('prefs',prefs);renderMatches();renderCatalog();renderSettings();const loaded=rep.filter(x=>x.ok).length,totalChannels=rep.reduce((n,x)=>n+x.count,0);$('#connectionStatus').innerHTML='محدّث<b>'+new Date().toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})+'</b>';const pageListing=pages.map(e=>entryTitle(e)+' → '+normalizePath(alt(e))).join('\n');const catalogLines=rep.map(x=>x.satellite+': '+x.count+' ('+x.source+'; '+(x.pageFound?'page found':'page not found')+') '+(x.path||'')).join('\n');const dailyLines=dailyReport.map(x=>x.path+': '+(x.found?'موجود':'غير موجود')+' — '+x.rows+' مباراة').join('\n');$('#diagnostics').textContent='إصدار التطبيق: '+APP_VERSION+'\nمصدر البيانات: Blogger\nصفحات feed: '+pages.length+' | منشورات feed: '+posts.length+'\nالمباريات المكتشفة في الصفحات الثلاث: '+allFixtures.length+' | مباريات تاريخ اليوم بالقاهرة: '+todays.length+' | روابط تفاصيل المباريات المطابقة: '+linkedPosts+'\n\nصفحات المباريات:\n'+dailyLines+'\n\nدليل الأقمار: '+loaded+'/8 | إجمالي القنوات: '+totalChannels+'\n'+catalogLines+'\n\nروابط الصفحات التي أعادها Blogger:\n'+pageListing;if(!allFixtures.length||loaded<8)alert('اكتمل الاتصال بالمصدر جزئيًا. المباريات اليوم: '+todays.length+'، القنوات: '+totalChannels+' قناة على '+loaded+'/8 أقمار. افتح «حول التطبيق» ثم أرسل تفاصيل الاختبار.')}catch(e){$('#connectionStatus').innerHTML='غير متصل<b>تعذر التحديث</b>';$('#diagnostics').textContent='فشل التحديث: '+e.message;alert('تعذر تحديث البيانات: '+e.message+'\n\nسيظل آخر محتوى محفوظ متاحًا إن وُجد.')}finally{busy=false;btn.disabled=false;btn.textContent='↻ تحديث البيانات'}}
+async function loadCatalog(){
+ const fallback=await fetch('./catalog-fallback.json',{cache:'no-store'}).then(r=>r.ok?r.json():{}).catch(()=>({}));
+ cache.catalogSource=cache.catalogSource||{};
+ const report=await Promise.all(SATELLITES.map(async([sat,path])=>{
+  const url=HOME+path+'?m=1';let items=[],source='missing',httpCode=null,error='';
+  try{const result=await proxyHtml(url);httpCode=result.httpCode;items=parseCatalog(result.html,sat);if(items.length)source='AllOrigins live';}
+  catch(e){error=e.message;}
+  if(!items.length&&(fallback[sat]||[]).length){items=fallback[sat].map(([name,transponder])=>({name,satellite:sat,transponder}));source='bundled fallback';}
+  if(!items.length&&Array.isArray(cache.catalog[sat])&&cache.catalog[sat].length){items=cache.catalog[sat];source='previously cached';}
+  if(items.length)cache.catalog[sat]=items;
+  cache.catalogSource[sat]=source;
+  return {satellite:sat,count:items.length,ok:items.length>0,source,httpCode,error,url};
+ }));
+ if(!prefs.defaultsApplied&&cache.catalog['Badr 26°E']?.length){
+  for(const x of cache.catalog['Badr 26°E'])if(/bein/i.test(x.name)){const k=key(x.satellite,x.name);if(!prefs.hiddenPairs.includes(k))prefs.hiddenPairs.push(k);}
+  prefs.defaultsApplied=true;await savePrefs();
+ }
+ return report;
+}
+async function refreshAll(){
+ if(busy)return;
+ busy=true;const btn=$('#refreshBtn');btn.disabled=true;btn.textContent='جارٍ التحديث…';
+ $('#connectionStatus').innerHTML='متصل<b>جارٍ التحديث…</b>';
+ try{
+  let posts=[],feedError='';
+  try{posts=entries(await feed('posts'));}catch(e){feedError=e.message;}
+  const dailyResults=await Promise.all(DAILY.map(async path=>{
+   const url=HOME+path+'?m=1';
+   try{const r=await proxyHtml(url);return {path,url,html:r.html,source:r.proxy,httpCode:r.httpCode};}
+   catch(e){return {path,url,error:e.message};}
+  }));
+  let allFixtures=[],dailyReport=[];
+  for(const result of dailyResults){
+   if(!result.html){dailyReport.push({path:result.path,found:false,rows:0,error:result.error});continue;}
+   const parsed=parseDaily(result.html,result.url,result.path.split('/').pop());
+   allFixtures.push(...parsed);
+   dailyReport.push({path:result.path,found:true,rows:parsed.length,source:result.source,httpCode:result.httpCode});
+  }
+  const today=cairoDate(),todays=allFixtures.filter(f=>f.matchDate===today);
+  let linkedPosts=0,detailProxyLoads=0,detailFailures=0,detailChannelRows=0;
+  const detailResults=await mapLimit(todays,4,async f=>{
+   const post=posts.find(e=>normalizePath(alt(e))===normalizePath(f.url));
+   let html='';
+   if(post){html=content(post);if(html)linkedPosts++;}
+   if(!html){const r=await proxyHtml(f.url+(f.url.includes('?')?'&':'?')+'m=1');html=r.html;detailProxyLoads++;}
+   f.channels=parseChannels(html);detailChannelRows+=f.channels.length;
+   const d=new DOMParser().parseFromString(html,'text/html');
+   f.aliases=[d.querySelector('h1')?.textContent,d.querySelector('.post-title')?.textContent,d.title].map(x=>clean(x).replace(/\\s*[|–-]\\s*Fixtures\\s*OnSAT.*$/i,'')).filter(Boolean);
+   return {url:f.url,channels:f.channels.length};
+  });
+  for(const item of detailResults)if(item?.error)detailFailures++;
+  cache.fixtures=todays;
+  const rep=await loadCatalog();
+  cache.lastUpdated=new Date().toISOString();
+  await setKV('cache',cache);await setKV('prefs',prefs);
+  renderMatches();renderCatalog();renderSettings();
+  const live=rep.filter(x=>x.source==='AllOrigins live').length;
+  const withData=rep.filter(x=>x.ok).length;
+  const totalChannels=rep.reduce((n,x)=>n+x.count,0);
+  $('#connectionStatus').innerHTML='محدّث<b>'+new Date().toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})+'</b>';
+  const dailyLines=dailyReport.map(x=>x.path+': '+(x.found?'نجاح':'فشل')+' — '+x.rows+' مباراة'+(x.error?' — '+x.error:'')).join('\\n');
+  const satLines=rep.map(x=>x.satellite+': '+x.count+' ('+x.source+')'+(x.httpCode?' HTTP '+x.httpCode:'')+(x.error?' — '+x.error:'')).join('\\n');
+  $('#diagnostics').textContent='إصدار التطبيق: '+APP_VERSION+'\\nطريقة جلب HTML: AllOrigins CORS proxy\\nموجز منشورات Blogger: '+posts.length+(feedError?' — '+feedError:'')+'\\nالمباريات المكتشفة: '+allFixtures.length+' | مباريات اليوم بالقاهرة: '+todays.length+'\\nتفاصيل المباريات من Feed: '+linkedPosts+' | تفاصيل عبر Proxy: '+detailProxyLoads+' | فشل تفاصيل: '+detailFailures+' | قنوات في تفاصيل المباريات: '+detailChannelRows+'\\n\\nصفحات المباريات:\\n'+dailyLines+'\\n\\nالأقمار: بيانات حية '+live+'/8 | بها بيانات '+withData+'/8 | إجمالي القنوات '+totalChannels+'\\n'+satLines+'\\n\\nتوقيت القاهرة: '+today;
+  if(!allFixtures.length||withData<8)alert('تم تحديث المصدر جزئيًا. اكتشف التطبيق '+allFixtures.length+' مباراة، و'+totalChannels+' قناة على '+withData+'/8 أقمار. افتح «حول التطبيق» لمراجعة التقرير.');
+ }catch(e){$('#connectionStatus').innerHTML='غير متصل<b>تعذر التحديث</b>';$('#diagnostics').textContent='فشل التحديث: '+e.message;alert('تعذر تحديث البيانات: '+e.message+'\\n\\nسيظل آخر محتوى محفوظ متاحًا إن وُجد.');}
+ finally{busy=false;btn.disabled=false;btn.textContent='↻ تحديث البيانات';}
+}
 function exportPrefs(){const data={app:'Fixtures OnSAT Local',version:1,exportedAt:new Date().toISOString(),prefs},blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Fixtures_OnSAT_Settings.json';a.click();URL.revokeObjectURL(a.href)}
 function importPrefs(file){const r=new FileReader();r.onload=async()=>{try{const o=JSON.parse(r.result);if(!o.prefs||!Array.isArray(o.prefs.favorites)||!Array.isArray(o.prefs.satellites)||!Array.isArray(o.prefs.hiddenPairs))throw Error('ملف إعدادات غير صالح');prefs={...DEFAULT_PREFS,...o.prefs};await savePrefs();renderSettings();renderCatalog();renderMatches();alert('تم استيراد الإعدادات بنجاح.')}catch(e){alert('تعذر استيراد الملف: '+e.message)}};r.readAsText(file)}
 async function init(){prefs={...DEFAULT_PREFS,...await getKV('prefs',DEFAULT_PREFS)};cache={...cache,...await getKV('cache',cache)};renderMatches();renderCatalog();renderSettings();if(cache.lastUpdated)$('#connectionStatus').innerHTML='بيانات محفوظة<b>'+new Date(cache.lastUpdated).toLocaleDateString('ar-EG')+'</b>';if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('SW:',e))}
