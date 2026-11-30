@@ -1,3 +1,34 @@
 # Fixtures OnSAT Local
 
-Local-first PWA prototype. Preferences remain on each device. See deployment notes in README.
+A personal, local-first PWA for the public Fixtures OnSAT Blogger site.
+
+## What it does
+
+- Arabic RTL interface for today's matches and satellite channel listings.
+- Reads Blogger Pages and Posts feeds using JSONP (no custom API server or cross-origin `fetch` to Blogger HTML pages).
+- Parses the three daily match pages and eight satellite pages.
+- Displays channel information as `Channel: Satellite (Frequency Polarization SymbolRate)`.
+- Per-device preferences stored in IndexedDB (localStorage fallback): favorite teams, favorite satellites, hidden satellite/channel pairs, and favorites-only filtering.
+- Bulk favorite-team entry, one team per line.
+- Export/import settings as JSON for manual transfer between devices.
+- Caches the app shell and last successfully loaded data locally.
+
+## No backend
+
+There is no app server, cloud database, Telegram process, or always-on computer. GitHub Pages serves only static files. Each device stores its own preferences and cache in its browser storage. Internet access is required to refresh public Blogger data; the most recent successful data is retained for offline viewing.
+
+## Deploy on GitHub Pages
+
+1. In the repository, open **Settings → Pages**.
+2. Under **Build and deployment**, select **Deploy from a branch**.
+3. Choose branch `main` and folder `/ (root)`, then Save.
+4. Wait for GitHub Pages to publish the site. The app URL should be `https://ahmedshehta1981.github.io/Fixtures-OnSAT/`.
+
+## Install
+
+- iPhone/iPad: open the HTTPS URL in Safari → Share → Add to Home Screen → Add.
+- Huawei/Android: open the HTTPS URL in Chrome → menu → Install app / Add to Home screen.
+
+## Validation status
+
+Static JavaScript syntax and bundle checks can be run locally. Live Blogger JSONP access, the actual Blogger feed markup, and installation on real iOS/Huawei devices still require a browser/device test. This prototype is not yet a proven replacement for the Telegram bot.
