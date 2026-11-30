@@ -20,7 +20,7 @@ Open **About → Test data source** to inspect which Blogger pages matched, the 
 
 ## External proxy dependency
 
-The PWA uses the public `api.allorigins.win` proxy for HTML pages. It is a third-party community service, not an app server or storage backend. Availability is best-effort and can be intermittent; it has no service-level guarantee. Personal preferences remain local on each device.
+The PWA uses `proxy.cors.dev` first, with `api.allorigins.win` as a fallback, to retrieve HTML pages. It is a third-party community service, not an app server or storage backend. Availability is best-effort and can be intermittent; it has no service-level guarantee. Personal preferences remain local on each device.
 
 ## No backend
 
