@@ -20,6 +20,7 @@ jobs:
           node --check sw-v06.js
           node --check sw-v07.js
           node --check sw-v08.js
-      - name: Validate fallback catalog JSON
+      - name: Test favorite satellite filtering
         run: node tests/satellite-filter.test.cjs
-          python -m json.tool catalog-fallback.json > /dev/null
+      - name: Validate fallback catalog JSON
+        run: python -m json.tool catalog-fallback.json > /dev/null
