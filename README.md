@@ -5,7 +5,7 @@ A personal, local-first PWA for the public Fixtures OnSAT Blogger site.
 ## What it does
 
 - Arabic RTL interface for today's matches and satellite channel listings.
-- Reads Blogger Pages and Posts feeds using JSONP (no custom API server or cross-origin `fetch` to Blogger HTML pages).
+- Reads the Blogger posts feed using JSONP, and downloads daily fixture/satellite HTML pages through the public AllOrigins CORS proxy because the browser cannot read Blogger HTML cross-origin directly.
 - Includes fallback channel snapshots for Eutelsat 9°E (14 channels), Eutelsat 16°E (85), Badr 26°E (57), and Hispasat 30°W (32). These copies may be older; live Blogger pages take precedence.
 - Parses the three daily match pages and eight satellite pages.
 - Displays channel information as `Channel: Satellite (Frequency Polarization SymbolRate)`.
@@ -17,6 +17,10 @@ A personal, local-first PWA for the public Fixtures OnSAT Blogger site.
 ## Diagnostics
 
 Open **About → Test data source** to inspect which Blogger pages matched, the number of parsed fixtures, matched match-detail posts, channel totals, and whether each satellite used live data or the bundled fallback.
+
+## External proxy dependency
+
+The PWA uses the public `api.allorigins.win` proxy for HTML pages. It is a third-party community service, not an app server or storage backend. Availability is best-effort and can be intermittent; it has no service-level guarantee. Personal preferences remain local on each device.
 
 ## No backend
 
