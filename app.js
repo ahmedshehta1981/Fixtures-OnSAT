@@ -1,5 +1,5 @@
 'use strict';
-const APP_VERSION='v0.4-proxy';
+const APP_VERSION='v0.5-proxy';
 const HOME='https://fixturessat.blogspot.com';
 const DAILY=['/p/match1.html','/p/match2.html','/p/match3.html'];
 const SATELLITES=[['Hotbird 13°E','/p/hotbird13e.html'],['BulgariaSat 1.9°E','/p/bulgariasat1e.html'],['Eutelsat 9°E','/p/eutelsat9e.html'],['Eutelsat 16°E','/p/eutelsat16e.html'],['Badr 26°E','/p/badr26e.html'],['Amos 4°W','/p/amos.html'],['Nilesat 7°W','/p/nilesat.html'],['Hispasat 30°W','/p/hispasat.html']];
@@ -15,16 +15,32 @@ function cairoTime(s){if(!s)return '';const d=new Date(s);return Number.isNaN(+d
 function jsonp(url,timeout=20000){return new Promise((resolve,reject)=>{const cb='__onsat_'+Date.now()+'_'+Math.random().toString(36).slice(2),script=document.createElement('script');let done=false;const timer=setTimeout(()=>finish(new Error('انتهت مهلة الاتصال بمصدر البيانات')),timeout);function finish(err,data){if(done)return;done=true;clearTimeout(timer);delete window[cb];script.remove();err?reject(err):resolve(data)}window[cb]=d=>finish(null,d);script.onerror=()=>finish(new Error('تعذر تحميل موجز Blogger'));script.src=url+(url.includes('?')?'&':'?')+'alt=json-in-script&callback='+cb;document.head.appendChild(script)})}
 const feed=kind=>jsonp(`${HOME}/feeds/${kind}/default?max-results=250`),entries=x=>{const v=x?.feed?.entry??x?.entry??[];return Array.isArray(v)?v:(v?[v]:[])},content=e=>e?.content?.$t||e?.content||e?.summary?.$t||e?.summary||'',alt=e=>(entryLinks(e).find(x=>String(x.rel||'').toLowerCase()==='alternate')?.href||entryLinks(e).find(x=>x.href)?.href||e?.url||'');
 async function proxyHtml(url,timeout=30000){
- const proxy='https://api.allorigins.win/get?url='+encodeURIComponent(url);
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeout);
+ const attempts=[
+  {name:'cors.dev',url:'https://proxy.cors.dev/'+url},
+  {name:'AllOrigins',url:'https://api.allorigins.win/get?url='+encodeURIComponent(url),wrapped:true}
+ ];
+ let errors=[];
  try{
-  const response=await fetch(proxy,{signal:controller.signal,cache:'no-store'});
-  if(!response.ok)throw new Error('AllOrigins HTTP '+response.status);
-  const payload=await response.json();
-  const upstream=Number(payload?.status?.http_code||200);
-  if(upstream>=400)throw new Error('Blogger HTTP '+upstream+' for '+url);
-  if(typeof payload?.contents!=='string'||!payload.contents.trim())throw new Error('AllOrigins returned empty HTML for '+url);
-  return {html:payload.contents,proxy:'AllOrigins',httpCode:upstream,url};
+  for(const item of attempts){
+   try{
+    const response=await fetch(item.url,{signal:controller.signal,cache:'no-store'});
+    if(!response.ok)throw new Error(item.name+' HTTP '+response.status);
+    let html='',httpCode=response.status;
+    if(item.wrapped){
+     const payload=await response.json();
+     httpCode=Number(payload?.status?.http_code||200);
+     if(httpCode>=400)throw new Error('Blogger HTTP '+httpCode);
+     html=payload?.contents||'';
+    }else{
+     html=await response.text();
+     if(httpCode>=400)throw new Error('Upstream HTTP '+httpCode);
+    }
+    if(typeof html!=='string'||!html.trim()||!/<html|<!doctype|class=["'][^"']*(match-row|broadcast-card)/i.test(html))throw new Error(item.name+' returned no usable HTML');
+    return {html,proxy:item.name,httpCode,url};
+   }catch(e){errors.push(e?.message||String(e));}
+  }
+  throw new Error(errors.join(' | ')||'No CORS proxy succeeded');
  }finally{clearTimeout(timer)}
 }
 async function mapLimit(items,limit,worker){
@@ -53,16 +69,16 @@ async function addFavorites(){const lines=$('#favoritesInput').value.split(/\r?\
 async function loadCatalog(){
  const fallback=await fetch('./catalog-fallback.json',{cache:'no-store'}).then(r=>r.ok?r.json():{}).catch(()=>({}));
  cache.catalogSource=cache.catalogSource||{};
- const report=await Promise.all(SATELLITES.map(async([sat,path])=>{
+ const report=await mapLimit(SATELLITES,3,async([sat,path])=>{
   const url=HOME+path+'?m=1';let items=[],source='missing',httpCode=null,error='';
-  try{const result=await proxyHtml(url);httpCode=result.httpCode;items=parseCatalog(result.html,sat);if(items.length)source='AllOrigins live';}
+  try{const result=await proxyHtml(url);httpCode=result.httpCode;items=parseCatalog(result.html,sat);if(items.length)source=result.proxy+' live';}
   catch(e){error=e.message;}
   if(!items.length&&(fallback[sat]||[]).length){items=fallback[sat].map(([name,transponder])=>({name,satellite:sat,transponder}));source='bundled fallback';}
   if(!items.length&&Array.isArray(cache.catalog[sat])&&cache.catalog[sat].length){items=cache.catalog[sat];source='previously cached';}
   if(items.length)cache.catalog[sat]=items;
   cache.catalogSource[sat]=source;
   return {satellite:sat,count:items.length,ok:items.length>0,source,httpCode,error,url};
- }));
+ });
  if(!prefs.defaultsApplied&&cache.catalog['Badr 26°E']?.length){
   for(const x of cache.catalog['Badr 26°E'])if(/bein/i.test(x.name)){const k=key(x.satellite,x.name);if(!prefs.hiddenPairs.includes(k))prefs.hiddenPairs.push(k);}
   prefs.defaultsApplied=true;await savePrefs();
@@ -106,13 +122,13 @@ async function refreshAll(){
   cache.lastUpdated=new Date().toISOString();
   await setKV('cache',cache);await setKV('prefs',prefs);
   renderMatches();renderCatalog();renderSettings();
-  const live=rep.filter(x=>x.source==='AllOrigins live').length;
+  const live=rep.filter(x=>x.source.endsWith(' live')).length;
   const withData=rep.filter(x=>x.ok).length;
   const totalChannels=rep.reduce((n,x)=>n+x.count,0);
   $('#connectionStatus').innerHTML='محدّث<b>'+new Date().toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})+'</b>';
   const dailyLines=dailyReport.map(x=>x.path+': '+(x.found?'نجاح':'فشل')+' — '+x.rows+' مباراة'+(x.error?' — '+x.error:'')).join('\\n');
   const satLines=rep.map(x=>x.satellite+': '+x.count+' ('+x.source+')'+(x.httpCode?' HTTP '+x.httpCode:'')+(x.error?' — '+x.error:'')).join('\\n');
-  $('#diagnostics').textContent='إصدار التطبيق: '+APP_VERSION+'\\nطريقة جلب HTML: AllOrigins CORS proxy\\nموجز منشورات Blogger: '+posts.length+(feedError?' — '+feedError:'')+'\\nالمباريات المكتشفة: '+allFixtures.length+' | مباريات اليوم بالقاهرة: '+todays.length+'\\nتفاصيل المباريات من Feed: '+linkedPosts+' | تفاصيل عبر Proxy: '+detailProxyLoads+' | فشل تفاصيل: '+detailFailures+' | قنوات في تفاصيل المباريات: '+detailChannelRows+'\\n\\nصفحات المباريات:\\n'+dailyLines+'\\n\\nالأقمار: بيانات حية '+live+'/8 | بها بيانات '+withData+'/8 | إجمالي القنوات '+totalChannels+'\\n'+satLines+'\\n\\nتوقيت القاهرة: '+today;
+  $('#diagnostics').textContent='إصدار التطبيق: '+APP_VERSION+'\\nطريقة جلب HTML: cors.dev / AllOrigins CORS proxy\\nموجز منشورات Blogger: '+posts.length+(feedError?' — '+feedError:'')+'\\nالمباريات المكتشفة: '+allFixtures.length+' | مباريات اليوم بالقاهرة: '+todays.length+'\\nتفاصيل المباريات من Feed: '+linkedPosts+' | تفاصيل عبر Proxy: '+detailProxyLoads+' | فشل تفاصيل: '+detailFailures+' | قنوات في تفاصيل المباريات: '+detailChannelRows+'\\n\\nصفحات المباريات:\\n'+dailyLines+'\\n\\nالأقمار: بيانات حية '+live+'/8 | بها بيانات '+withData+'/8 | إجمالي القنوات '+totalChannels+'\\n'+satLines+'\\n\\nتوقيت القاهرة: '+today;
   if(!allFixtures.length||withData<8)alert('تم تحديث المصدر جزئيًا. اكتشف التطبيق '+allFixtures.length+' مباراة، و'+totalChannels+' قناة على '+withData+'/8 أقمار. افتح «حول التطبيق» لمراجعة التقرير.');
  }catch(e){$('#connectionStatus').innerHTML='غير متصل<b>تعذر التحديث</b>';$('#diagnostics').textContent='فشل التحديث: '+e.message;alert('تعذر تحديث البيانات: '+e.message+'\\n\\nسيظل آخر محتوى محفوظ متاحًا إن وُجد.');}
  finally{busy=false;btn.disabled=false;btn.textContent='↻ تحديث البيانات';}
