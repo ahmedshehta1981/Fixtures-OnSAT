@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const source = fs.readFileSync('app-v08.js', 'utf8');
+const source = fs.readFileSync('app-v081.js', 'utf8');
 const start = source.indexOf('function satelliteSeparator(');
 const end = source.indexOf('function key(', start);
 assert(start >= 0 && end > start, 'satellite helper functions must exist');
