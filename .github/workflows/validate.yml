@@ -17,5 +17,6 @@ jobs:
           node --check app-v06.js
           node --check app-v07.js
           node --check sw-v06.js
+          node --check sw-v07.js
       - name: Validate fallback catalog JSON
         run: python -m json.tool catalog-fallback.json > /dev/null
