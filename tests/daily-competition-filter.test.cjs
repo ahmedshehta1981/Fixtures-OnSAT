@@ -18,7 +18,8 @@ const matches = [
   {matchDate:'2026-12-01',competition:'الدوري التركي',title:'Team C × Team D'},
   {matchDate:'2026-12-02',competition:'كأس ألمانيا',title:'Tomorrow match'}
 ];
-const titles = day => Array.from(helpers.visibleFixturesForToday(matches,day), x => x.title);\nassert.deepEqual(titles('2026-12-01'),['Team A × Team B','Team C × Team D']);
+const titles = day => Array.from(helpers.visibleFixturesForToday(matches,day), x => x.title);
+assert.deepEqual(titles('2026-12-01'),['Team A × Team B','Team C × Team D']);
 helpers.setCompetitionHidden('كأس ألمانيا',true);
 assert.deepEqual(titles('2026-12-01'),['Team C × Team D']);
 helpers.setCompetitionHidden('كأس ألمانيا',false);
