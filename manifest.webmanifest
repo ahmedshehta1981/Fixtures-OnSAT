@@ -5,7 +5,7 @@
   "description":"Personal local-first fixtures and satellite channel guide",
   "lang":"ar",
   "dir":"rtl",
-  "start_url":"./?app=v0.9-compact-match-ui",
+  "start_url":"./?app=v0.8.1-satellite-filter",
   "scope":"./",
   "display":"standalone",
   "background_color":"#0b1220",
