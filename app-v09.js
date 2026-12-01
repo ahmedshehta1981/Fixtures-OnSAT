@@ -71,6 +71,7 @@ function ensureDailyCompetitionFilter(today=cairoDate()){
  const state=prefs.dailyCompetitionFilter;
  if(!state||state.date!==today||!Array.isArray(state.hidden)){
   prefs.dailyCompetitionFilter={date:today,hidden:[]};
+  if(typeof expandedMatchKeys!=='undefined')expandedMatchKeys.clear();
   return true;
  }
  return false;
@@ -79,6 +80,10 @@ function isCompetitionHidden(name){
  ensureDailyCompetitionFilter();
  const value=normalizeCompetition(name);
  return prefs.dailyCompetitionFilter.hidden.some(x=>normalizeCompetition(x)===value);
+}
+function visibleFixturesForToday(fixtures,today=cairoDate()){
+ ensureDailyCompetitionFilter(today);
+ return fixtures.filter(f=>f.matchDate===today&&!isCompetitionHidden(competitionName(f)));
 }
 function setCompetitionHidden(name,hide){
  ensureDailyCompetitionFilter();
@@ -126,7 +131,7 @@ function renderMatches(){
  if(ensureDailyCompetitionFilter())savePrefs().catch(()=>{});
  const allToday=cache.fixtures.filter(f=>f.matchDate===today);
  renderCompetitionFilters(allToday);
- let list=allToday.filter(f=>!isCompetitionHidden(competitionName(f)));
+ let list=visibleFixturesForToday(allToday,today);
  if(prefs.favoritesOnly)list=list.filter(isFavorite);
  list.sort((a,b)=>(a.kickoffRaw||'').localeCompare(b.kickoffRaw||''));
  if(!list.length){
