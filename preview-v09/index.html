@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Fixtures OnSAT">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icons/icon.svg">
+<title>Fixtures OnSAT</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#111b2b;--card:#162338;--line:#293951;--txt:#edf3fb;--muted:#9aabc1;--green:#45c58a;--gold:#f2c96d;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#15243a 0,#0b1220 58%);color:var(--txt);min-height:100vh;padding-bottom:calc(78px + env(safe-area-inset-bottom))}button,input,textarea{font:inherit}button{cursor:pointer}.app{max-width:850px;margin:auto;padding:16px 14px 30px}.top{display:flex;align-items:center;gap:12px;padding:10px 2px 17px}.logo{width:48px;height:48px;border-radius:15px;background:linear-gradient(145deg,#1d966b,#164e68);display:grid;place-items:center;font-size:25px}.brand{flex:1}.brand h1{font-size:19px;margin:0 0 3px}.brand p{font-size:12px;color:var(--muted);margin:0}.status{font-size:11px;color:var(--muted);text-align:left}.status b{display:block;color:var(--green)}.hero,.panel{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:14px;margin-bottom:12px}.hero{background:linear-gradient(120deg,#163b43,#172b42 58%,#222f49);border-color:#315363;border-radius:22px;padding:17px}.hero h2{font-size:18px;margin:0 0 6px}.hero p,.note{font-size:12px;line-height:1.7;color:#c0d3df;margin:0}.actions{display:flex;gap:8px;margin-top:13px;flex-wrap:wrap}.btn{border:1px solid var(--line);border-radius:12px;background:#1b2940;color:var(--txt);padding:10px 13px;font-size:13px}.btn.primary{background:#2b9b70;border-color:#2b9b70;color:#041b12;font-weight:700}.btn.ghost{background:transparent}.btn.small{padding:7px 10px;font-size:12px}.tabs{display:flex;gap:7px;overflow:auto;padding:2px 0 13px}.tab{white-space:nowrap;border:1px solid var(--line);border-radius:999px;background:#111b2b;color:var(--muted);padding:9px 15px;font-size:13px}.tab.active{background:#245d4d;border-color:#39866c;color:#effff7}.row{display:flex;align-items:center;gap:9px}.between{justify-content:space-between}.grow{flex:1;min-width:0}.card{background:var(--card);border:1px solid #293d58;border-radius:14px;padding:12px;margin-bottom:9px}.match-title{font-weight:700;font-size:15px;line-height:1.5}.meta{color:var(--muted);font-size:11px;margin-top:3px}.time{font-weight:700;color:var(--gold);font-size:13px;direction:ltr;display:inline-block}.channel{font-size:12px;line-height:1.6;padding:7px 9px;background:#0f1a2a;border-radius:9px;margin-top:7px;border:1px solid #253650}.badge{font-size:10px;padding:4px 7px;border-radius:999px;background:#213c37;color:#9fe2c2}.empty{text-align:center;padding:28px 12px;color:var(--muted);font-size:13px}.search,.textarea{width:100%;border:1px solid var(--line);background:#0b1422;color:var(--txt);border-radius:12px;padding:12px;margin-bottom:12px}.textarea{min-height:110px;line-height:1.8}.satgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}.sat{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--line);border-radius:11px;background:#101b2b;font-size:12px}.sat input{accent-color:var(--green);width:17px;height:17px}.footnote{color:var(--muted);font-size:11px;line-height:1.7}.hidden{display:none!important}#diagnostics{white-space:pre-wrap;overflow-wrap:anywhere;direction:ltr;text-align:left;background:#0b1422;padding:10px;border-radius:10px;max-height:55vh;overflow:auto}.bottom{position:fixed;bottom:0;left:0;right:0;padding:10px 15px calc(10px + env(safe-area-inset-bottom));background:#0b1220ed;border-top:1px solid #26364c;backdrop-filter:blur(14px);display:flex;justify-content:center;z-index:5}.bottom-inner{width:min(850px,100%);display:flex;justify-content:space-between;gap:8px}.bottom button{flex:1;border:0;background:transparent;color:var(--muted);font-size:11px;padding:5px}.bottom button span{display:block;font-size:19px;margin-bottom:3px}.bottom button.active{color:var(--green)}@media(min-width:650px){.app{padding:24px}.hero{padding:22px}}
+
+/* Compact match list and daily competition filters */
+.competition-panel{padding:12px;margin-bottom:12px}
+.competition-actions{margin-top:8px}
+.competition-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:7px;margin-top:10px}
+.competition-check{display:flex;align-items:center;gap:8px;min-width:0;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#101b2b;cursor:pointer}
+.competition-check input{flex:0 0 auto;width:17px;height:17px;margin:0;accent-color:var(--green)}
+.competition-name{flex:1;min-width:0;font-size:12px;line-height:1.4}
+.competition-count{flex:0 0 auto;color:var(--muted);font-size:10px;white-space:nowrap}
+.match-item{background:var(--card);border:1px solid #293d58;border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.match-summary{display:flex;align-items:center;gap:10px;direction:rtl}
+.match-info{flex:1;min-width:0}
+.match-topline{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.match-item .match-title{font-size:14px;line-height:1.45;min-width:0}
+.match-competition{font-size:11px;line-height:1.4;color:var(--muted);margin-top:4px}
+.match-toggle{flex:0 0 31px;width:31px;height:31px;border:1px solid var(--line);border-radius:9px;background:#101b2b;color:var(--muted);display:grid;place-items:center;padding:0}
+.match-toggle span{font-size:19px;line-height:1}
+.match-toggle.expanded{color:var(--green);border-color:#39866c;background:#17352f}
+.match-channels{margin-top:9px;padding-top:8px;border-top:1px solid var(--line)}
+.match-link{margin-top:9px}
+@media(max-width:430px){.competition-grid{grid-template-columns:1fr}.match-item{padding:9px 10px}.match-item .match-title{font-size:13px}}
+</style></head>
+<body><div class="app">
+<header class="top"><div class="logo">📡</div><div class="brand"><h1>Fixtures OnSAT</h1><p>دليل المباريات والقنوات الفضائية · <span id="buildVersion">جارٍ التحميل</span></p></div><div class="status" id="connectionStatus">محليًا<b>إعدادات الجهاز</b></div></header>
+<section class="hero"><h2>كل مبارياتك وقنواتك في مكان واحد</h2><p>إعداداتك محفوظة على هذا الجهاز فقط. يتم جلب المباريات والقنوات من موقع Fixtures OnSAT عند التحديث.</p><div class="actions"><button class="btn primary" id="refreshBtn">↻ تحديث البيانات</button><button class="btn ghost" id="backupBtn">نسخة إعدادات</button></div></section>
+<nav class="tabs"><button class="tab active" data-view="matches">مباريات اليوم</button><button class="tab" data-view="catalog">دليل القنوات</button><button class="tab" data-view="settings">الإعدادات</button><button class="tab" data-view="about">حول التطبيق</button></nav>
+<main>
+<section id="view-matches">
+<div class="row between" style="margin:2px 2px 10px"><h3 style="margin:0">مباريات اليوم</h3><span class="footnote" id="todayLabel"></span></div>
+<section id="competitionFilterPanel" class="panel competition-panel hidden">
+ <div class="row between"><h3 style="margin:0">بطولات اليوم</h3><span class="badge" id="competitionFilterCount">0 بطولة</span></div>
+ <p class="footnote" style="margin-top:5px">كل البطولات محددة تلقائيًا. أزل العلامة لإخفاء مباريات البطولة اليوم فقط؛ وستعود تلقائيًا غدًا.</p>
+ <div class="actions competition-actions"><button class="btn small ghost" id="showAllCompetitions" type="button">تحديد الكل</button><button class="btn small ghost" id="hideAllCompetitions" type="button">إلغاء تحديد الكل</button></div>
+ <div id="competitionFilters" class="competition-grid"></div>
+</section>
+<div id="matchList"><div class="empty">اضغط «تحديث البيانات» لجلب المباريات.</div></div>
+</section>
+<section id="view-catalog" class="hidden"><div class="row between"><h3>دليل القنوات الفضائية</h3><span class="badge" id="catalogCount">0 قناة</span></div><input class="search" id="channelSearch" placeholder="ابحث باسم القناة أو القمر أو التردد..."><div id="catalogList"><div class="empty">حمّل دليل الأقمار لعرض القنوات.</div></div></section>
+<section id="view-settings" class="hidden">
+<div class="panel"><h3>⭐ الفرق المفضلة</h3><p class="footnote">اكتب كل فريق في سطر مستقل. ستتم إضافة الفرق الجديدة مع الاحتفاظ بالقديمة.</p><textarea id="favoritesInput" class="textarea" placeholder="البرتغال&#10;البرازيل"></textarea><div class="actions"><button class="btn primary" id="addFavorites">إضافة الفرق</button><button class="btn small ghost" id="clearFavoritesInput">مسح الحقل</button></div><div id="favoritesList" class="meta" style="margin-top:10px"></div><label class="sat" style="margin-top:12px"><input type="checkbox" id="favoritesOnly"> عرض مباريات الفرق المفضلة فقط</label></div>
+<div class="panel"><h3>🛰️ الأقمار المفضلة</h3><p class="footnote">اختر الأقمار التي تريد عرض قنواتها في دليل القنوات وإدارة القنوات المخفية.</p><div class="satgrid" id="satelliteChoices"></div><p class="footnote">سيتم تطبيق الأقمار المحددة أيضًا على القنوات المعروضة أسفل المباريات.</p></div>
+<div class="panel"><div class="row between"><h3>🙈 القنوات المخفية</h3><span class="badge" id="hiddenCount">0 مخفية</span></div><input class="search" id="hiddenSearch" placeholder="ابحث في القنوات..."><div id="hiddenList"><div class="empty">اختر قمرًا مفضلًا أولًا.</div></div></div>
+<div class="panel"><h3>💾 النسخ الاحتياطي</h3><p class="footnote">صدّر إعدادات هذا الجهاز إلى ملف JSON، أو استوردها على جهاز آخر.</p><div class="actions"><button class="btn" id="exportBtn">تصدير الإعدادات</button><button class="btn" id="importBtn">استيراد الإعدادات</button><input type="file" id="importFile" accept="application/json,.json" class="hidden"></div></div>
+</section>
+<section id="view-about" class="hidden"><div class="panel"><h3>عن Fixtures OnSAT Local</h3><p class="footnote">نسخة محلية شخصية. لا يوجد حساب مستخدم ولا خادم خاص ولا مزامنة بين الأجهزة. المفضلات والأقمار والقنوات المخفية محفوظة داخل مساحة تخزين المتصفح على الجهاز الحالي.</p><p class="footnote">مصدر البيانات: fixturessat.blogspot.com. يلزم الاتصال بالإنترنت للتحديث. يحتفظ التطبيق بآخر نسخة تم تحميلها للعرض دون اتصال.</p><p class="footnote">الإصدار التجريبي 0.1 — اختبار أولي.</p></div><div class="panel"><h3>حالة الاتصال بمصدر البيانات</h3><div id="diagnostics" class="footnote">لم يتم اختبار الاتصال بعد.</div><div class="actions"><button class="btn" id="testSource">اختبار مصدر البيانات</button><button class="btn" id="copyDiagnostics">نسخ تفاصيل الاختبار</button></div></div></section>
+</main></div><div class="bottom"><div class="bottom-inner"><button class="active" data-view="matches"><span>⚽</span>المباريات</button><button data-view="catalog"><span>📡</span>القنوات</button><button data-view="settings"><span>⚙️</span>الإعدادات</button></div></div>
+<script src="./app-preview.js"></script></body></html>
