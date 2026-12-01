@@ -77,14 +77,14 @@ function ensureDailyCompetitionFilter(today=cairoDate()){
  }
  return false;
 }
-function isCompetitionHidden(name){
- ensureDailyCompetitionFilter();
+function isCompetitionHidden(name,today=cairoDate()){
+ ensureDailyCompetitionFilter(today);
  const value=normalizeCompetition(name);
  return prefs.dailyCompetitionFilter.hidden.some(x=>normalizeCompetition(x)===value);
 }
 function visibleFixturesForToday(fixtures,today=cairoDate()){
  ensureDailyCompetitionFilter(today);
- return fixtures.filter(f=>f.matchDate===today&&!isCompetitionHidden(competitionName(f)));
+ return fixtures.filter(f=>f.matchDate===today&&!isCompetitionHidden(competitionName(f),today));
 }
 function setCompetitionHidden(name,hide){
  ensureDailyCompetitionFilter();
