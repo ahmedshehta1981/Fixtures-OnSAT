@@ -41,3 +41,8 @@ There is no app server, cloud database, Telegram process, or always-on computer.
 ## Validation status
 
 Static JavaScript syntax and bundle checks can be run locally. Live Blogger JSONP access, the actual Blogger feed markup, and installation on real iOS/Huawei devices still require a browser/device test. This prototype is not yet a proven replacement for the Telegram bot.
+
+
+## Stable main entry
+
+The repository root (`/`) is kept on the verified v0.8.1 build. Experimental v0.9 UI work must be published under a separate preview path and must not replace the root application until its browser/device tests pass.
