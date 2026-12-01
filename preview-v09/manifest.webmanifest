@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "Fixtures OnSAT Preview",
+  "short_name": "OnSAT Preview",
+  "description": "Isolated preview of the compact match UI and daily competition filters",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./?app=v0.9-preview-isolated",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1220",
+  "theme_color": "#101827",
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
