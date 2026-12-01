@@ -4,7 +4,8 @@ const HOME='https://fixturessat.blogspot.com';
 const DAILY=['/p/match1.html','/p/match2.html','/p/match3.html'];
 const SATELLITES=[['Hotbird 13°E','/p/hotbird13e.html'],['BulgariaSat 1.9°E','/p/bulgariasat1e.html'],['Eutelsat 9°E','/p/eutelsat9e.html'],['Eutelsat 16°E','/p/eutelsat16e.html'],['Badr 26°E','/p/badr26e.html'],['Amos 4°W','/p/amos.html'],['Nilesat 7°W','/p/nilesat.html'],['Hispasat 30°W','/p/hispasat.html']];
 const DB_NAME='fixtures-onsat-local-v1',STORE='kv',DEFAULT_PREFS={favorites:[],satellites:[],hiddenPairs:[],favoritesOnly:false,defaultsApplied:false,dailyCompetitionFilter:null};
-let prefs={...DEFAULT_PREFS},cache={fixtures:[],catalog:{},lastUpdated:null},busy=false;\nconst expandedMatchKeys=new Set();
+let prefs={...DEFAULT_PREFS},cache={fixtures:[],catalog:{},lastUpdated:null},busy=false;
+const expandedMatchKeys=new Set();
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function openDB(){return new Promise((resolve,reject)=>{if(!('indexedDB'in window)){resolve(null);return}const r=indexedDB.open(DB_NAME,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}let dbPromise=openDB().catch(()=>null);
 async function getKV(k,fb){const db=await dbPromise;if(!db){try{return JSON.parse(localStorage.getItem('onsat:'+k))??fb}catch{return fb}}return new Promise(ok=>{const r=db.transaction(STORE).objectStore(STORE).get(k);r.onsuccess=()=>ok(r.result??fb);r.onerror=()=>ok(fb)})}
