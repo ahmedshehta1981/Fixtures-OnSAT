@@ -18,14 +18,14 @@ const matches = [
   {matchDate:'2026-12-01',competition:'الدوري التركي',title:'Team C × Team D'},
   {matchDate:'2026-12-02',competition:'كأس ألمانيا',title:'Tomorrow match'}
 ];
-assert.deepEqual(helpers.visibleFixturesForToday(matches,'2026-12-01').map(x=>x.title),['Team A × Team B','Team C × Team D']);
+const titles = day => Array.from(helpers.visibleFixturesForToday(matches,day), x => x.title);\nassert.deepEqual(titles('2026-12-01'),['Team A × Team B','Team C × Team D']);
 helpers.setCompetitionHidden('كأس ألمانيا',true);
-assert.deepEqual(helpers.visibleFixturesForToday(matches,'2026-12-01').map(x=>x.title),['Team C × Team D']);
+assert.deepEqual(titles('2026-12-01'),['Team C × Team D']);
 helpers.setCompetitionHidden('كأس ألمانيا',false);
-assert.deepEqual(helpers.visibleFixturesForToday(matches,'2026-12-01').map(x=>x.title),['Team A × Team B','Team C × Team D']);
+assert.deepEqual(titles('2026-12-01'),['Team A × Team B','Team C × Team D']);
 helpers.setCompetitionHidden('الدوري التركي',true);
-assert.deepEqual(helpers.visibleFixturesForToday(matches,'2026-12-01').map(x=>x.title),['Team A × Team B']);
-assert.deepEqual(helpers.visibleFixturesForToday(matches,'2026-12-02').map(x=>x.title),['Tomorrow match']);
+assert.deepEqual(titles('2026-12-01'),['Team A × Team B']);
+assert.deepEqual(titles('2026-12-02'),['Tomorrow match']);
 assert.equal(sandbox.prefs.dailyCompetitionFilter.date,'2026-12-02');
-assert.deepEqual(sandbox.prefs.dailyCompetitionFilter.hidden,[]);
+assert.deepEqual(Array.from(sandbox.prefs.dailyCompetitionFilter.hidden),[]);
 console.log('Daily competition filter tests passed.');
