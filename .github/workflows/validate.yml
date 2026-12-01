@@ -17,12 +17,15 @@ jobs:
           node --check app-v06.js
           node --check app-v07.js
           node --check app-v08.js
+          node --check app-v09.js
           node --check app-v081.js
           node --check sw-v06.js
           node --check sw-v07.js
           node --check sw-v08.js
+          node --check sw-v09.js
           node --check sw-v081.js
       - name: Test favorite satellite filtering
         run: node tests/satellite-filter.test.cjs
+          node tests/daily-competition-filter.test.cjs
       - name: Validate fallback catalog JSON
         run: python -m json.tool catalog-fallback.json > /dev/null
