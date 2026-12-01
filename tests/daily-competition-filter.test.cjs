@@ -7,7 +7,7 @@ const end = source.indexOf('function isFavorite(', start);
 assert(start >= 0 && end > start, 'competition filter helpers must exist');
 const block = source.slice(start, end);
 const sandbox = {
-  clean: s => String(s || '').replace(/\\s+/g, ' ').trim(),
+  clean: s => String(s || '').replace(/\s+/g, ' ').trim(),
   cairoDate: () => '2026-12-01',
   prefs: { dailyCompetitionFilter: null },
   expandedMatchKeys: new Set()
